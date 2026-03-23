@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SmartStream RAG</title>
+
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background: #0f172a;
+      color: #fff;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 50px auto;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      color: #38bdf8;
+    }
+
+    .card {
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+
+    input[type="file"],
+    input[type="text"] {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      background: #0f172a;
+      color: white;
+    }
+
+    button {
+      margin-top: 15px;
+      padding: 12px;
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      background: #38bdf8;
+      color: black;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #0ea5e9;
+    }
+
+    button:disabled {
+      background: gray;
+      cursor: not-allowed;
+    }
+
+    .answer-box {
+      background: #020617;
+      padding: 15px;
+      border-radius: 10px;
+      min-height: 60px;
+      margin-top: 10px;
+    }
+
+    .loader {
+      text-align: center;
+      margin-top: 10px;
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <h1>📄 SmartStream RAG</h1>
+
+    <!-- Upload Section -->
+    <div class="card">
+      <h3>Upload PDF</h3>
+      <input type="file" id="fileInput" />
+      <button onclick="upload()" id="uploadBtn">Upload</button>
+      <div class="loader" id="uploadLoader">Uploading...</div>
+    </div>
+
+    <!-- Ask Section -->
+    <div class="card">
+      <h3>Ask Question</h3>
+      <input type="text" id="question" placeholder="Ask something..." />
+      <button onclick="ask()" id="askBtn">Ask</button>
+      <div class="loader" id="askLoader">Thinking...</div>
+
+      <h4>Answer:</h4>
+      <div class="answer-box" id="answer">Your answer will appear here...</div>
+    </div>
+
+  </div>
+
+  <script>
+    const API_BASE = "http://localhost:5000";
+
+    async function upload() {
+      const fileInput = document.getElementById("fileInput");
+      const file = fileInput.files[0];
+
+      if (!file) {
+        alert("Please select a file first!");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const btn = document.getElementById("uploadBtn");
+      const loader = document.getElementById("uploadLoader");
+
+      try {
+        btn.disabled = true;
+        loader.style.display = "block";
+
+        const res = await fetch(`${API_BASE}/upload`, {
+          method: "POST",
+          body: formData
+        });
+
+        if (!res.ok) throw new Error("Upload failed");
+
+        alert("✅ File uploaded & processed successfully!");
+      } catch (err) {
+        console.error(err);
+        alert("❌ Upload failed!");
+      } finally {
+        btn.disabled = false;
+        loader.style.display = "none";
+      }
+    }
+
+    async function ask() {
+      const query = document.getElementById("question").value.trim();
+      const answerBox = document.getElementById("answer");
+
+      if (!query) {
+        alert("Enter a question!");
+        return;
+      }
+
+      const btn = document.getElementById("askBtn");
+      const loader = document.getElementById("askLoader");
+
+      try {
+        btn.disabled = true;
+        loader.style.display = "block";
+        answerBox.innerText = "⏳ Generating answer...";
+
+        const res = await fetch(`${API_BASE}/ask`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ query })
+        });
+
+        if (!res.ok) throw new Error("Request failed");
+
+        const data = await res.json();
+
+        answerBox.innerText = data.answer || "No answer found.";
+      } catch (err) {
+        console.error(err);
+        answerBox.innerText = "❌ Error fetching answer.";
+      } finally {
+        btn.disabled = false;
+        loader.style.display = "none";
+      }
+    }
+  </script>
+</body>
+</html>
